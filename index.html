@@ -10,6 +10,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
     <title>ATM66 Mobile — Cửa hàng điện thoại Zin</title>
   </head>
+  <script>
+    try {
+      var t = localStorage.getItem('atm66_color_theme')
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark')
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark')
+    }
+  </script>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { AppearanceProvider } from './context/AppearanceContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { Layout } from './components/Layout'
 import { Home } from './pages/home/Home'
 import { Products } from './pages/products/Products'
@@ -22,7 +23,8 @@ export default function App() {
   return (
     <AuthProvider>
       <AppearanceProvider>
-        <BrowserRouter>
+        <ThemeProvider>
+          <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<Home />} />
@@ -71,7 +73,8 @@ export default function App() {
             <Route path="gio-hang" element={<Navigate to="/san-pham" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </BrowserRouter>
+          </BrowserRouter>
+        </ThemeProvider>
       </AppearanceProvider>
     </AuthProvider>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useAppearance } from '../context/AppearanceContext'
+import { useTheme } from '../context/ThemeContext'
 import { api } from '../lib/api'
 import './Navbar.css'
 
@@ -20,6 +21,7 @@ const fallbackLinks = [
 
 export function Navbar() {
   const { appearance } = useAppearance()
+  const { theme, setTheme } = useTheme()
   const location = useLocation()
   const [links, setLinks] = useState(fallbackLinks)
   const [open, setOpen] = useState(false)
@@ -88,6 +90,26 @@ export function Navbar() {
         </nav>
 
         <div className="nav__actions">
+          <div className="theme-switch" role="group" aria-label="Chọn giao diện">
+            <button
+              type="button"
+              className={theme === 'dark' ? 'is-active' : ''}
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme('dark')}
+            >
+              <i className="theme-switch__dot theme-switch__dot--dark" />
+              <span className="theme-switch__label">Đen</span>
+            </button>
+            <button
+              type="button"
+              className={theme === 'light' ? 'is-active' : ''}
+              aria-pressed={theme === 'light'}
+              onClick={() => setTheme('light')}
+            >
+              <i className="theme-switch__dot theme-switch__dot--light" />
+              <span className="theme-switch__label">Trắng</span>
+            </button>
+          </div>
           <Link to="/sua-may" className="nav__cta nav__cta--zalo">
             Zalo
           </Link>

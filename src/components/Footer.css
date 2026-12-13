@@ -97,3 +97,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+html[data-theme='light'] .footer {
+  background: #ece7de;
+  color: rgba(20, 18, 16, 0.78);
+  border-top-color: rgba(20, 18, 16, 0.08);
+}
+
+html[data-theme='light'] .footer__brand,
+html[data-theme='light'] .footer h3 {
+  color: #141210;
+}
+
+html[data-theme='light'] .footer a,
+html[data-theme='light'] .footer p {
+  color: rgba(20, 18, 16, 0.68);
+}
+
+html[data-theme='light'] .footer a:hover {
+  color: var(--accent-deep);
+}
+
+html[data-theme='light'] .footer__news input {
+  background: #fff;
+  color: #141210;
+  border-color: rgba(20, 18, 16, 0.14);
+}

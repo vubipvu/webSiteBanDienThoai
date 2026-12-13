@@ -80,6 +80,15 @@ body {
   }
 }
 
+html[data-theme='light'] .announce {
+  background: #141210;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+html[data-theme='light'] body {
+  background: #f3efe8;
+}
+
 a {
   color: inherit;
   text-decoration: none;

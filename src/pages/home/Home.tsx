@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, formatVnd } from '../../lib/api'
 import {
@@ -98,9 +98,20 @@ function TrustIcon({ name }: { name: string }) {
   )
 }
 
+function ProductShot({ src, alt }: { src: string; alt: string }) {
+  const [broken, setBroken] = useState(false)
+  if (!src || broken) {
+    return (
+      <div className="store-shot-fallback" aria-hidden="true">
+        ATM66
+      </div>
+    )
+  }
+  return <img src={src} alt={alt} loading="lazy" onError={() => setBroken(true)} />
+}
+
 export function Home() {
   const { appearance } = useAppearance()
-  const galleryRef = useRef<HTMLDivElement>(null)
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [articles, setArticles] = useState<Article[]>([])
@@ -149,20 +160,19 @@ export function Home() {
     )
   }, [products, appearance.featuredProductId])
 
-  const hot = useMemo(() => products.filter((p) => p.hotMonth), [products])
+  const hot = useMemo(
+    () => products.filter((p) => p.hotMonth).slice(0, 6),
+    [products],
+  )
   const phones = useMemo(
-    () => products.filter((p) => p.category !== 'phu-kien').slice(0, 8),
+    () => products.filter((p) => p.category !== 'phu-kien').slice(0, 6),
     [products],
   )
   const accessories = useMemo(
-    () => products.filter((p) => p.category === 'phu-kien').slice(0, 4),
+    () => products.filter((p) => p.category === 'phu-kien').slice(0, 3),
     [products],
   )
   const latestNews = articles.slice(0, 3)
-
-  const dragGallery = (dir: number) => {
-    galleryRef.current?.scrollBy({ left: dir * 300, behavior: 'smooth' })
-  }
 
   const onNewsletter = (e: FormEvent) => {
     e.preventDefault()
@@ -269,7 +279,7 @@ export function Home() {
 
       <section className="store-section" id="danh-muc">
         <div className="container">
-          <div className="store-head">
+          <div className="store-head store-head--center">
             <h2>Chọn theo nhu cầu</h2>
             <p>Máy mới, máy Zin đã kiểm, phụ kiện — cùng một quầy, cùng cô Long.</p>
           </div>
@@ -305,38 +315,37 @@ export function Home() {
       </section>
 
       <section id="gallery" className="store-section store-deals">
-        <div className="container store-head store-head--row">
-          <div>
+        <div className="container">
+          <div className="store-head store-head--center">
             <p className="store-kicker">Deals</p>
             <h2>Máy hot tháng</h2>
-            <p>Flagship và máy đang chạy — kéo ngang để xem.</p>
+            <p>Flagship và máy đang chạy tại ATM66.</p>
           </div>
-          <div className="store-deals__controls">
-            <button type="button" onClick={() => dragGallery(-1)} aria-label="Trước">
-              ←
-            </button>
-            <button type="button" onClick={() => dragGallery(1)} aria-label="Sau">
-              →
-            </button>
+          <div className="store-showcase">
+            {hot.map((p) => (
+              <article key={p.id} className="store-tile">
+                <Link to={`/san-pham/${p.id}`} className="store-tile__media">
+                  <ProductShot src={p.image} alt={p.name} />
+                  <span>Hot</span>
+                </Link>
+                <h3>{p.name}</h3>
+                <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
+                <ZaloContactButton productName={p.name} className="btn btn-ghost store-btn-ghost">
+                  Liên hệ Zalo
+                </ZaloContactButton>
+              </article>
+            ))}
           </div>
-        </div>
-        <div className="store-rail" ref={galleryRef}>
-          {hot.map((p) => (
-            <article key={p.id} className="store-tile">
-              <Link to={`/san-pham/${p.id}`} className="store-tile__media">
-                <img src={p.image} alt={p.name} loading="lazy" />
-                <span>Hot</span>
-              </Link>
-              <h3>{p.name}</h3>
-              <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
-              <ZaloContactButton productName={p.name} className="btn btn-ghost store-btn-ghost">
-                Liên hệ Zalo
-              </ZaloContactButton>
-            </article>
-          ))}
           {hot.length === 0 && (
             <p className="store-empty">
               {loadError || 'Chưa có máy hot tháng này — liên hệ Zalo để hỏi máy mới về.'}
+            </p>
+          )}
+          {hot.length > 0 && (
+            <p className="store-showcase__more">
+              <Link to="/san-pham?hot=1" className="store-more">
+                Xem tất cả máy hot →
+              </Link>
             </p>
           )}
         </div>
@@ -382,7 +391,7 @@ export function Home() {
               </div>
             </div>
             <Link to={`/san-pham/${featured.id}`} className="store-flagship__shot">
-              <img src={featured.image} alt={featured.name} />
+              <ProductShot src={featured.image} alt={featured.name} />
             </Link>
           </div>
         </section>
@@ -390,12 +399,10 @@ export function Home() {
 
       <section className="store-section" id="dien-thoai">
         <div className="container">
-          <div className="store-head store-head--row">
-            <div>
-              <p className="store-kicker">Merchandising</p>
-              <h2>Điện thoại nổi bật</h2>
-              <p>Lướt như gian hàng Apple Store — chạm vào máy để xem chi tiết.</p>
-            </div>
+          <div className="store-head store-head--center">
+            <p className="store-kicker">Merchandising</p>
+            <h2>Điện thoại nổi bật</h2>
+            <p>Lướt như gian hàng Apple Store — chạm vào máy để xem chi tiết.</p>
             <Link to="/san-pham" className="store-more">
               Catalogue →
             </Link>
@@ -404,7 +411,7 @@ export function Home() {
             {phones.map((p) => (
               <article key={p.id} className="store-card">
                 <Link to={`/san-pham/${p.id}`} className="store-card__media">
-                  <img src={p.image} alt={p.name} loading="lazy" />
+                  <ProductShot src={p.image} alt={p.name} />
                 </Link>
                 <p className="store-card__brand">{p.brand}</p>
                 <Link to={`/san-pham/${p.id}`}>
@@ -432,12 +439,10 @@ export function Home() {
       {accessories.length > 0 && (
         <section className="store-section store-acc" id="phu-kien">
           <div className="container">
-            <div className="store-head store-head--row">
-              <div>
-                <p className="store-kicker">Accessories</p>
-                <h2>Phụ kiện đi kèm</h2>
-                <p>Ốp, sạc, tai nghe — lấy cùng lúc với máy.</p>
-              </div>
+            <div className="store-head store-head--center">
+              <p className="store-kicker">Accessories</p>
+              <h2>Phụ kiện đi kèm</h2>
+              <p>Ốp, sạc, tai nghe — lấy cùng lúc với máy.</p>
               <Link to="/san-pham?category=phu-kien" className="store-more">
                 Tất cả phụ kiện →
               </Link>
@@ -446,7 +451,7 @@ export function Home() {
               {accessories.map((p) => (
                 <article key={p.id} className="store-card store-card--compact">
                   <Link to={`/san-pham/${p.id}`} className="store-card__media">
-                    <img src={p.image} alt={p.name} loading="lazy" />
+                    <ProductShot src={p.image} alt={p.name} />
                   </Link>
                   <h3>{p.name}</h3>
                   <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
@@ -459,7 +464,7 @@ export function Home() {
 
       <section className="store-section" id="bao-tin">
         <div className="container">
-          <div className="store-head">
+          <div className="store-head store-head--center">
             <p className="store-kicker">Trust</p>
             <h2>Mua máy cũ cũng phải thấy yên</h2>
           </div>
@@ -488,11 +493,9 @@ export function Home() {
       {latestNews.length > 0 && (
         <section className="store-section store-news">
           <div className="container">
-            <div className="store-head store-head--row">
-              <div>
-                <p className="store-kicker">Arrivals</p>
-                <h2>Máy mới về</h2>
-              </div>
+            <div className="store-head store-head--center">
+              <p className="store-kicker">Arrivals</p>
+              <h2>Máy mới về</h2>
               <Link to="/may-moi" className="store-more">
                 Tất cả bài →
               </Link>
