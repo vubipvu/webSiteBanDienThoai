@@ -232,7 +232,7 @@ p {
 }
 
 .container {
-  width: min(1120px, calc(100% - 2rem));
+  width: min(1680px, calc(100% - 4.5rem));
   margin-inline: auto;
 }
 

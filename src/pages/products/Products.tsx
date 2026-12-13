@@ -9,7 +9,7 @@ export function Products() {
   const [searchParams] = useSearchParams()
   const [filter, setFilter] = useState(searchParams.get('category') || 'all')
   const [hotOnly, setHotOnly] = useState(searchParams.get('hot') === '1')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(searchParams.get('q') || '')
   const [sort, setSort] = useState<'popular' | 'price-asc' | 'price-desc'>('popular')
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -20,6 +20,8 @@ export function Products() {
   useEffect(() => {
     setFilter(searchParams.get('category') || 'all')
     setHotOnly(searchParams.get('hot') === '1')
+    const q = searchParams.get('q')
+    if (q != null) setQuery(q)
   }, [searchParams])
 
   useEffect(() => {

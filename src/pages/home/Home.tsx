@@ -98,12 +98,20 @@ function TrustIcon({ name }: { name: string }) {
   )
 }
 
-function ProductShot({ src, alt }: { src: string; alt: string }) {
+function ProductShot({
+  src,
+  alt,
+  fallback = 'Không tải được ảnh máy',
+}: {
+  src?: string
+  alt: string
+  fallback?: string
+}) {
   const [broken, setBroken] = useState(false)
   if (!src || broken) {
     return (
-      <div className="store-shot-fallback" aria-hidden="true">
-        ATM66
+      <div className="store-shot-fallback" role="img" aria-label={fallback}>
+        <span>{fallback}</span>
       </div>
     )
   }
@@ -118,6 +126,7 @@ export function Home() {
   const [loadError, setLoadError] = useState('')
   const [newsEmail, setNewsEmail] = useState('')
   const [newsDone, setNewsDone] = useState(false)
+  const [brandFilter, setBrandFilter] = useState('all')
 
   useEffect(() => {
     document.body.classList.add('home-premium')
@@ -160,10 +169,27 @@ export function Home() {
     )
   }, [products, appearance.featuredProductId])
 
-  const hot = useMemo(
-    () => products.filter((p) => p.hotMonth).slice(0, 6),
+  const brandLineup = useMemo(
+    () =>
+      BRANDS.map((b) => {
+        const match = products.find((p) =>
+          p.brand.toLowerCase().includes(b.name.toLowerCase()),
+        )
+        return { ...b, image: match?.image }
+      }),
     [products],
   )
+
+  const visibleDeals = useMemo(() => {
+    const src =
+      brandFilter === 'all'
+        ? products.filter((p) => p.hotMonth)
+        : products.filter((p) =>
+            p.brand.toLowerCase().includes(brandFilter.toLowerCase()),
+          )
+    return src.slice(0, 6)
+  }, [products, brandFilter])
+
   const phones = useMemo(
     () => products.filter((p) => p.category !== 'phu-kien').slice(0, 6),
     [products],
@@ -254,23 +280,32 @@ export function Home() {
         </div>
       </div>
 
-      <section id="brands" className="store-brands">
+      <section id="brands" className="store-section store-lineup-wrap">
         <div className="container">
-          <p className="store-brands__label">Thương hiệu tại quầy</p>
-          <div className="store-brands__row">
-            {BRANDS.map((b) => (
-              <Link key={b.name} to="/san-pham" className="store-brand" title={`Xem máy ${b.name}`}>
-                {b.name === 'Apple' ? (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M16.2 7.4c-.9.1-2-.5-2.6-1.2-.6-.7-1.1-1.9-.9-3 1 .1 2.1.6 2.7 1.3.7.8 1.1 1.9.8 2.9zM18.7 12.6c-.1-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.6.8-3.3.8s-1.7-.8-2.9-.7c-1.5.1-2.8.9-3.6 2.2-1.5 2.7-.4 6.6 1.1 8.8.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7s1.6.7 2.8.7 1.9-1.1 2.6-2.2c.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.3-.9-2.1-3.6z"
-                    />
-                  </svg>
-                ) : (
-                  <span>{b.mark}</span>
-                )}
-                <small>{b.name}</small>
+          <div className="store-head store-head--center">
+            <p className="store-kicker">Thương hiệu</p>
+            <h2>Các hãng điện thoại tại ATM66</h2>
+            <p>Chọn hãng như chọn dòng xe — Apple, Samsung, Xiaomi và các máy đang có tại quầy.</p>
+            <div className="store-lineup__ctas">
+              <Link to="/san-pham" className="btn btn-ghost store-btn-ghost">
+                Xem tất cả máy
+              </Link>
+              <Link to="/san-pham?hot=1" className="btn btn-ghost store-btn-ghost">
+                Máy hot tháng
+              </Link>
+            </div>
+          </div>
+          <div className="store-lineup">
+            {brandLineup.map((b) => (
+              <Link
+                key={b.name}
+                to={`/san-pham?q=${encodeURIComponent(b.name)}`}
+                className="store-lineup__card"
+              >
+                <h3>{b.name}</h3>
+                <div className="store-lineup__shot">
+                  <ProductShot src={b.image} alt={b.name} fallback={`Ảnh ${b.name}`} />
+                </div>
               </Link>
             ))}
           </div>
@@ -316,38 +351,72 @@ export function Home() {
 
       <section id="gallery" className="store-section store-deals">
         <div className="container">
-          <div className="store-head store-head--center">
-            <p className="store-kicker">Deals</p>
+          <div className="store-head">
+            <p className="store-kicker">Ưu đãi</p>
             <h2>Máy hot tháng</h2>
-            <p>Flagship và máy đang chạy tại ATM66.</p>
+            <p>Chọn Apple, Samsung hay Xiaomi ở cột trái để xem máy đang mở bán.</p>
           </div>
-          <div className="store-showcase">
-            {hot.map((p) => (
-              <article key={p.id} className="store-tile">
-                <Link to={`/san-pham/${p.id}`} className="store-tile__media">
-                  <ProductShot src={p.image} alt={p.name} />
-                  <span>Hot</span>
+          <div className="store-browse">
+            <aside className="store-browse__filters" aria-label="Bộ lọc hãng">
+              <p>Hãng điện thoại</p>
+              <button
+                type="button"
+                className={brandFilter === 'all' ? 'is-active' : ''}
+                onClick={() => setBrandFilter('all')}
+              >
+                Tất cả
+              </button>
+              {BRANDS.map((b) => (
+                <button
+                  key={b.name}
+                  type="button"
+                  className={brandFilter === b.name ? 'is-active' : ''}
+                  onClick={() => setBrandFilter(b.name)}
+                >
+                  {b.name}
+                </button>
+              ))}
+              <p>Nhu cầu</p>
+              <Link to="/san-pham?category=moi">Điện thoại mới</Link>
+              <Link to="/san-pham?category=cu">Điện thoại cũ</Link>
+              <Link to="/san-pham?category=phu-kien">Phụ kiện</Link>
+              <Link to="/sua-may">Sửa máy</Link>
+            </aside>
+            <div>
+              <div className="store-showcase">
+                {visibleDeals.map((p) => (
+                  <article key={p.id} className="store-tile">
+                    <Link to={`/san-pham/${p.id}`} className="store-tile__media">
+                      <ProductShot src={p.image} alt={p.name} />
+                      {p.hotMonth && <span>Hot</span>}
+                    </Link>
+                    <h3>{p.name}</h3>
+                    <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
+                    <ZaloContactButton productName={p.name} className="btn btn-ghost store-btn-ghost">
+                      Liên hệ Zalo
+                    </ZaloContactButton>
+                  </article>
+                ))}
+              </div>
+              {visibleDeals.length === 0 && (
+                <p className="store-empty">
+                  {loadError || 'Chưa có máy cho hãng này — chọn hãng khác hoặc chat Zalo.'}
+                </p>
+              )}
+              <p className="store-showcase__more">
+                <Link
+                  to={
+                    brandFilter === 'all'
+                      ? '/san-pham?hot=1'
+                      : `/san-pham?q=${encodeURIComponent(brandFilter)}`
+                  }
+                  className="store-more"
+                >
+                  Xem tất cả máy {brandFilter === 'all' ? 'hot' : brandFilter} →
                 </Link>
-                <h3>{p.name}</h3>
-                <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
-                <ZaloContactButton productName={p.name} className="btn btn-ghost store-btn-ghost">
-                  Liên hệ Zalo
-                </ZaloContactButton>
-              </article>
-            ))}
+              </p>
+            </div>
           </div>
-          {hot.length === 0 && (
-            <p className="store-empty">
-              {loadError || 'Chưa có máy hot tháng này — liên hệ Zalo để hỏi máy mới về.'}
-            </p>
-          )}
-          {hot.length > 0 && (
-            <p className="store-showcase__more">
-              <Link to="/san-pham?hot=1" className="store-more">
-                Xem tất cả máy hot →
-              </Link>
-            </p>
-          )}
         </div>
       </section>
 

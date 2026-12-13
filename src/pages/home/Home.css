@@ -285,60 +285,68 @@ body.home-premium {
   }
 }
 
-/* —— Brands —— */
-.store-brands {
-  padding: 1.6rem 0 0.4rem;
+/* —— Brand lineup (Mercedes-style, phone marques) —— */
+.store-lineup-wrap {
+  padding-top: clamp(2.5rem, 5vw, 4rem);
 }
 
-.store-brands__label {
-  text-align: center;
-  color: var(--store-muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: 1rem;
-}
-
-.store-brands__row {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.75rem;
-}
-
-.store-brand {
+.store-lineup__ctas {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
   justify-content: center;
-  gap: 0.35rem;
-  min-height: 88px;
+  margin-top: 1rem;
+}
+
+.store-lineup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.store-lineup__card {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 168px;
+  padding: 0.85rem 1rem 0.85rem 1.15rem;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 70% 40%, rgba(255, 255, 255, 0.08), transparent 52%),
+    var(--store-media);
   border: 1px solid var(--store-line);
-  border-radius: 18px;
-  background: var(--store-elev);
-  color: rgba(255, 255, 255, 0.78);
-  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-.store-brand:hover {
-  border-color: rgba(0, 184, 154, 0.45);
-  transform: translateY(-2px);
-  background: #141b28;
+.store-lineup__card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 184, 154, 0.4);
 }
 
-.store-brand svg,
-.store-brand > span {
-  width: 28px;
-  height: 28px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.78rem;
+.store-lineup__card h3 {
+  font-size: clamp(1.15rem, 1.8vw, 1.55rem);
+  color: var(--store-heading);
+  letter-spacing: -0.03em;
+}
+
+.store-lineup__shot {
+  height: 140px;
   display: grid;
   place-items: center;
 }
 
-.store-brand small {
-  font-size: 0.72rem;
-  color: var(--store-muted);
+.store-lineup__shot img {
+  max-width: 100%;
+  max-height: 140px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.store-lineup__shot .store-shot-fallback {
+  height: 100%;
+  font-size: 0.78rem;
 }
 
 /* —— Categories —— */
@@ -427,9 +435,63 @@ body.home-premium {
   color: #f0c56a;
 }
 
-/* —— Deals showcase (equal cards) —— */
+/* —— Deals: left brand filter + wide grid —— */
 .store-deals {
   padding-bottom: 1rem;
+}
+
+.store-browse {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 2rem 2.5rem;
+  align-items: start;
+}
+
+.store-browse__filters {
+  position: sticky;
+  top: calc(var(--nav-h) + 1rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1rem;
+  border-radius: 18px;
+  border: 1px solid var(--store-line);
+  background: var(--store-elev);
+}
+
+.store-browse__filters p {
+  margin: 0.65rem 0 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--store-muted);
+}
+
+.store-browse__filters p:first-child {
+  margin-top: 0;
+}
+
+.store-browse__filters button,
+.store-browse__filters a {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--store-text);
+  font: inherit;
+  font-weight: 650;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.store-browse__filters button:hover,
+.store-browse__filters a:hover,
+.store-browse__filters button.is-active {
+  background: rgba(0, 184, 154, 0.14);
+  color: var(--store-heading);
 }
 
 .store-showcase {
@@ -459,17 +521,19 @@ body.home-premium {
   display: grid;
   place-items: center;
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 16px;
-  background: var(--store-media);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.08), transparent 58%),
+    var(--store-media);
   margin-bottom: 0.9rem;
 }
 
 .store-tile__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
   transition: transform 0.45s ease;
 }
 
@@ -624,17 +688,19 @@ body.home-premium {
 .store-card__media {
   display: grid;
   place-items: center;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 16px;
-  background: var(--store-media);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.08), transparent 58%),
+    var(--store-media);
   margin-bottom: 0.45rem;
 }
 
 .store-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
   transition: transform 0.4s ease;
 }
 
@@ -901,7 +967,23 @@ body.home-premium {
     padding-bottom: 0.5rem;
   }
 
-  .store-brands__row,
+  .store-browse {
+    grid-template-columns: 1fr;
+  }
+
+  .store-browse__filters {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .store-browse__filters button,
+  .store-browse__filters a {
+    width: auto;
+  }
+
+  .store-lineup,
   .store-cats,
   .store-grid,
   .store-grid.store-grid--4,
@@ -924,8 +1006,8 @@ body.home-premium {
 }
 
 @media (max-width: 640px) {
-  .store-brands__row {
-    grid-template-columns: repeat(3, 1fr);
+  .store-lineup {
+    grid-template-columns: 1fr;
   }
 
   .store-cats,
@@ -967,11 +1049,17 @@ html[data-theme='light'] .store {
   --store-bg: #f3efe8;
   --store-elev: #ffffff;
   --store-card: #ffffff;
-  --store-media: #ece7de;
+  --store-media: #ebe6dc;
   --store-line: rgba(20, 18, 16, 0.1);
   --store-muted: rgba(20, 18, 16, 0.58);
   --store-text: #1a1814;
   --store-heading: #141210;
+}
+
+html[data-theme='light'] .store-lineup__card {
+  background:
+    radial-gradient(ellipse at 70% 40%, #fff, transparent 55%),
+    #ebe6dc;
 }
 
 html[data-theme='light'] .store-hero__glow {
