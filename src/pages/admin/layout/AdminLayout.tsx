@@ -1,5 +1,6 @@
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext'
+import { useTheme } from '../../../context/ThemeContext'
 import './AdminLayout.css'
 
 const links = [
@@ -15,6 +16,7 @@ const links = [
 export function AdminLayout() {
   const navigate = useNavigate()
   const { user, loading, logout, isAdmin } = useAuth()
+  const { theme, setTheme } = useTheme()
 
   if (loading) return <div className="admin-loading">Đang kiểm tra phiên…</div>
   if (!user) return <Navigate to="/admin/login" replace />
@@ -29,8 +31,8 @@ export function AdminLayout() {
     <div className="admin-shell">
       <aside className="admin-side">
         <div className="admin-side__brand">
-          <span className="admin-side__logo">A66</span>
-          <strong>ATM66 Admin</strong>
+          <span className="admin-side__logo">ATM<span>66</span></span>
+          <strong>Admin</strong>
         </div>
         <nav>
           {links.map((l) => (
@@ -54,10 +56,28 @@ export function AdminLayout() {
 
       <div className="admin-main">
         <header className="admin-top">
-          <div className="admin-top__search" aria-hidden="true">
-            ⌕
-          </div>
+          <p className="admin-top__title">Cửa hàng điện thoại ATM66</p>
           <div className="admin-top__right">
+            <div className="theme-switch" role="group" aria-label="Chọn giao diện">
+              <button
+                type="button"
+                className={theme === 'dark' ? 'is-active' : ''}
+                aria-pressed={theme === 'dark'}
+                onClick={() => setTheme('dark')}
+              >
+                <i className="theme-switch__dot theme-switch__dot--dark" />
+                <span className="theme-switch__label">Đen</span>
+              </button>
+              <button
+                type="button"
+                className={theme === 'light' ? 'is-active' : ''}
+                aria-pressed={theme === 'light'}
+                onClick={() => setTheme('light')}
+              >
+                <i className="theme-switch__dot theme-switch__dot--light" />
+                <span className="theme-switch__label">Trắng</span>
+              </button>
+            </div>
             <span className="admin-top__bell" title="Thông báo demo">
               🔔<span>3</span>
             </span>

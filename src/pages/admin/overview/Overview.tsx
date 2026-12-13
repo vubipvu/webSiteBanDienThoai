@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, formatVnd } from '../../../lib/api'
 import './Overview.css'
@@ -16,8 +16,15 @@ type Stats = {
     status: string
     items: number
   }>
-  popular: Array<{ id: string; name: string; price: number; image: string }>
+  popular: Array<{
+    id: string
+    name: string
+    brand?: string
+    price: number
+    image: string
+  }>
   salesByCategory: Array<{ category: string; skus: number; units: number }>
+  byBrand?: Array<{ brand: string; skus: number; units: number }>
 }
 
 const categoryLabel: Record<string, string> = {
@@ -25,6 +32,8 @@ const categoryLabel: Record<string, string> = {
   cu: 'Máy cũ',
   'phu-kien': 'Phụ kiện',
 }
+
+const BRANDS = ['Apple', 'Samsung', 'Xiaomi', 'OPPO', 'vivo', 'Google']
 
 export function AdminOverview() {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -36,6 +45,24 @@ export function AdminOverview() {
       .catch((e) => setError(e instanceof Error ? e.message : 'Lỗi tải'))
   }, [])
 
+  const lineup = useMemo(() => {
+    if (!stats) return []
+    const counts = new Map(
+      (stats.byBrand || []).map((b) => [b.brand.toLowerCase(), b]),
+    )
+    return BRANDS.map((name) => {
+      const row = [...counts.entries()].find(([k]) => k.includes(name.toLowerCase()))
+      const shot = stats.popular.find((p) =>
+        (p.brand || p.name).toLowerCase().includes(name.toLowerCase()),
+      )
+      return {
+        name,
+        skus: row?.[1].skus || 0,
+        image: shot?.image,
+      }
+    })
+  }, [stats])
+
   if (error) return <p className="admin-error">{error}</p>
   if (!stats) return <p className="admin-muted">Đang tải dashboard…</p>
 
@@ -43,42 +70,100 @@ export function AdminOverview() {
 
   return (
     <div className="admin-overview">
+      <header className="dash-hero">
+        <div>
+          <p className="dash-kicker">ATM66 Admin</p>
+          <h1>Tổng quan cửa hàng</h1>
+          <p>Theo dõi máy theo hãng, tồn kho và đơn — cùng hệ thống hình với trang chủ.</p>
+        </div>
+        <div className="dash-hero__actions">
+          <Link to="/admin/san-pham" className="btn btn-accent">
+            Quản lý sản phẩm
+          </Link>
+          <Link to="/" className="btn btn-ghost">
+            Xem cửa hàng
+          </Link>
+        </div>
+      </header>
+
       <div className="admin-kpi-row">
         <article className="admin-kpi">
           <span>Doanh thu đơn</span>
           <strong>{formatVnd(stats.revenue)}</strong>
-          <div className="admin-kpi__spark admin-kpi__spark--up" />
-          <small>Tổng đơn mẫu trong DB</small>
+          <small>Tổng đơn trong DB</small>
         </article>
         <article className="admin-kpi">
           <span>Đơn hàng</span>
           <strong>{stats.ordersToday}</strong>
-          <div className="admin-kpi__spark admin-kpi__spark--mix" />
           <small>Đang theo dõi</small>
         </article>
         <article className="admin-kpi">
           <span>SKU đang bán</span>
           <strong>{stats.skuCount}</strong>
-          <div className="admin-kpi__bars">
-            {[40, 70, 55, 85, 60, 90].map((h, i) => (
-              <i key={i} style={{ height: `${h}%` }} />
-            ))}
-          </div>
           <small>Từ SQLite local</small>
         </article>
-        <article className="admin-kpi admin-kpi--gauge">
+        <article className="admin-kpi">
           <span>Giá trị tồn</span>
-          <div className="admin-gauge">
-            <strong>{Math.min(99, Math.round(stats.inventoryValue / 20_000_000))}%</strong>
-          </div>
-          <small>{formatVnd(stats.inventoryValue)}</small>
+          <strong>{formatVnd(stats.inventoryValue)}</strong>
+          <small>Ước tính giá × tồn</small>
         </article>
+      </div>
+
+      <section className="admin-panel">
+        <div className="admin-panel__head">
+          <h2>Hãng điện thoại tại quầy</h2>
+          <Link to="/admin/san-pham" className="dash-more">
+            Sản phẩm →
+          </Link>
+        </div>
+        <div className="dash-lineup">
+          {lineup.map((b) => (
+            <Link
+              key={b.name}
+              to="/admin/san-pham"
+              className="dash-lineup__card"
+              title={`Quản lý máy ${b.name}`}
+            >
+              <h3>{b.name}</h3>
+              <div className="dash-lineup__shot">
+                {b.image ? (
+                  <img src={b.image} alt="" />
+                ) : (
+                  <span>Chưa có ảnh</span>
+                )}
+              </div>
+              <em>{b.skus} SKU</em>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="admin-panel-row">
+        <section className="admin-panel admin-panel--wide">
+          <div className="admin-panel__head">
+            <h2>Máy nổi bật trên trang chủ</h2>
+          </div>
+          <div className="dash-popular">
+            {stats.popular.map((p) => (
+              <Link key={p.id} to="/admin/san-pham" className="dash-popular__card">
+                <div className="dash-popular__media">
+                  {p.image ? <img src={p.image} alt="" /> : <span>Chưa có ảnh</span>}
+                </div>
+                <strong>{p.name}</strong>
+                <span>{formatVnd(p.price)}</span>
+              </Link>
+            ))}
+            {stats.popular.length === 0 && (
+              <p className="admin-muted">Chưa gắn máy hot / phổ biến.</p>
+            )}
+          </div>
+        </section>
       </div>
 
       <div className="admin-panel-row">
         <section className="admin-panel admin-panel--wide">
           <div className="admin-panel__head">
-            <h2>Trang nội dung (chỉnh trên web)</h2>
+            <h2>Trang nội dung</h2>
           </div>
           <div className="admin-page-shortcuts">
             <Link to="/admin/giao-dien" className="admin-page-shortcut">
@@ -115,7 +200,7 @@ export function AdminOverview() {
             </Link>
             <Link to="/admin/trang" className="admin-page-shortcut">
               <strong>Liên hệ</strong>
-              <span>/lien-he — chữ + QR (SĐT ở Giao diện)</span>
+              <span>/lien-he — chữ + QR</span>
             </Link>
           </div>
         </section>
@@ -124,8 +209,7 @@ export function AdminOverview() {
       <div className="admin-panel-row">
         <section className="admin-panel admin-panel--wide">
           <div className="admin-panel__head">
-            <h2>Xu hướng tồn theo danh mục</h2>
-            <span className="admin-chip">Năm test</span>
+            <h2>Tồn theo danh mục</h2>
           </div>
           <div className="admin-bars">
             {stats.salesByCategory.map((c) => (
@@ -161,6 +245,9 @@ export function AdminOverview() {
         <section className="admin-panel admin-panel--wide">
           <div className="admin-panel__head">
             <h2>Đơn gần đây</h2>
+            <Link to="/admin/don-hang" className="dash-more">
+              Tất cả đơn →
+            </Link>
           </div>
           <div className="admin-table-wrap">
             <table>

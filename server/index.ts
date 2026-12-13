@@ -461,12 +461,17 @@ app.get('/api/admin/stats', requireAdmin, (_req, res) => {
     .all()
   const popular = db
     .prepare(
-      `SELECT id, name, price, image, stock FROM products WHERE popular = 1 OR hot_month = 1 LIMIT 6`,
+      `SELECT id, name, brand, price, image, stock FROM products WHERE popular = 1 OR hot_month = 1 LIMIT 6`,
     )
-    .all()
+    .all() as Array<Record<string, unknown>>
   const salesByCategory = db
     .prepare(
       `SELECT category, COUNT(*) AS skus, SUM(stock) AS units FROM products GROUP BY category`,
+    )
+    .all()
+  const byBrand = db
+    .prepare(
+      `SELECT brand, COUNT(*) AS skus, COALESCE(SUM(stock), 0) AS units FROM products GROUP BY brand ORDER BY skus DESC`,
     )
     .all()
   const articleCount = db.prepare(`SELECT COUNT(*) AS c FROM articles`).get() as {
@@ -481,8 +486,12 @@ app.get('/api/admin/stats', requireAdmin, (_req, res) => {
     articleCount: articleCount.c,
     lowStock,
     recentOrders,
-    popular,
+    popular: popular.map((p) => ({
+      ...p,
+      image: coverPath(String(p.id), String(p.image || '')),
+    })),
     salesByCategory,
+    byBrand,
   })
 })
 
