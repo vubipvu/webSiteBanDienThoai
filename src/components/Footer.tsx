@@ -1,9 +1,18 @@
+import { FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppearance } from '../context/AppearanceContext'
 import './Footer.css'
 
 export function Footer() {
   const { appearance } = useAppearance()
+  const [email, setEmail] = useState('')
+  const [done, setDone] = useState(false)
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!email.trim()) return
+    setDone(true)
+  }
 
   return (
     <footer className="footer">
@@ -17,6 +26,24 @@ export function Footer() {
             {appearance.shopName} — thu mua máy cũ giá cao · bán máy Zin · sửa chữa uy tín (điện
             thoại, iPad, laptop).
           </p>
+          {done ? (
+            <p className="footer__ok">Đã ghi nhận. Nhắn Zalo để nhận deal nhanh hơn.</p>
+          ) : (
+            <form className="footer__news" onSubmit={onSubmit}>
+              <label className="sr-only" htmlFor="footer-email">
+                Email nhận tin máy hot
+              </label>
+              <input
+                id="footer-email"
+                type="email"
+                required
+                placeholder="Email nhận máy hot"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button type="submit">Gửi</button>
+            </form>
+          )}
         </div>
         <div>
           <h3>Mua sắm</h3>

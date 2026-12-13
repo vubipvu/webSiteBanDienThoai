@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, formatVnd } from '../../lib/api'
-import { isContactPrice, mapProductRow, type Product } from '../../lib/types'
+import {
+  isContactPrice,
+  mapProductRow,
+  type Article,
+  type Category,
+  type Product,
+} from '../../lib/types'
 import { useAppearance } from '../../context/AppearanceContext'
 import { ZaloContactButton } from '../../components/ZaloContactButton'
+import { Phone3D } from '../../components/Phone3D'
 import './Home.css'
 
 const TICKER = [
@@ -16,82 +23,218 @@ const TICKER = [
   'Máy cũ chọn kỹ',
 ]
 
+const BRANDS = [
+  { name: 'Apple', mark: '' },
+  { name: 'Samsung', mark: 'SAMSUNG' },
+  { name: 'Xiaomi', mark: 'mi' },
+  { name: 'OPPO', mark: 'OPPO' },
+  { name: 'vivo', mark: 'vivo' },
+  { name: 'Google', mark: 'G' },
+]
+
+const TRUST = [
+  {
+    title: 'Bảo hành 7 ngày',
+    text: 'Đổi máy nếu lỗi phần cứng trong tuần đầu — rõ ràng, không vòng vo.',
+    icon: 'shield',
+  },
+  {
+    title: 'Máy đã kiểm định',
+    text: 'Pin, Face ID, nguồn gốc được kiểm trước khi lên kệ.',
+    icon: 'scan',
+  },
+  {
+    title: 'Giá rõ trên Zalo',
+    text: 'Hỏi máy là có giá. Không “để em báo sếp”.',
+    icon: 'tag',
+  },
+  {
+    title: 'Sửa uy tín',
+    text: 'Điện thoại, iPad, laptop — nhận tại shop 180 Bùi Đình Tuý.',
+    icon: 'wrench',
+  },
+]
+
+const CATEGORY_VISUAL: Record<string, { kicker: string; tone: string }> = {
+  moi: { kicker: 'New', tone: 'lime' },
+  cu: { kicker: 'Certified', tone: 'blue' },
+  'phu-kien': { kicker: 'Gear', tone: 'violet' },
+}
+
+function TrustIcon({ name }: { name: string }) {
+  if (name === 'scan') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M8 12h8" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    )
+  }
+  if (name === 'tag') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 12l8-8h8v8l-8 8-8-8z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="16" cy="8" r="1.4" fill="currentColor" />
+      </svg>
+    )
+  }
+  if (name === 'wrench') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M14 7a4 4 0 0 0-5.7 5.4L4 16.7 7.3 20l4.3-4.3A4 4 0 0 0 17 11l-3 1 0-5z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l8 3v6c0 5-3.4 8.4-8 9.8C7.4 20.4 4 17 4 12V6l8-3z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 export function Home() {
   const { appearance } = useAppearance()
   const galleryRef = useRef<HTMLDivElement>(null)
-  const [hot, setHot] = useState<Product[]>([])
-  const [featured, setFeatured] = useState<Product | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [articles, setArticles] = useState<Article[]>([])
+  const [loadError, setLoadError] = useState('')
+  const [newsEmail, setNewsEmail] = useState('')
+  const [newsDone, setNewsDone] = useState(false)
 
   useEffect(() => {
-    api<{ products: Record<string, unknown>[] }>('/api/products?hot=1')
-      .then((d) => {
-        const list = d.products.map(mapProductRow)
-        setHot(list)
-        const hero =
-          list.find((p) => p.id === appearance.featuredProductId) ||
-          list.find((p) => p.id === 'iphone-13-pro-campaign') ||
-          list[0] ||
-          null
-        setFeatured(hero)
+    document.body.classList.add('home-premium')
+    return () => document.body.classList.remove('home-premium')
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      api<{ products: Record<string, unknown>[] }>('/api/products'),
+      api<{ categories: Category[] }>('/api/categories'),
+      api<{ articles: Article[] }>('/api/articles'),
+    ])
+      .then(([p, c, a]) => {
+        if (cancelled) return
+        setProducts((p.products || []).map(mapProductRow))
+        setCategories(c.categories || [])
+        setArticles(a.articles || [])
+        setLoadError('')
       })
       .catch(() => {
-        setHot([])
-        setFeatured(null)
+        if (cancelled) return
+        setProducts([])
+        setCategories([])
+        setArticles([])
+        setLoadError('Không tải được máy lúc này — liên hệ Zalo để hỏi máy đang có.')
       })
-  }, [appearance.featuredProductId])
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const featured = useMemo(() => {
+    return (
+      products.find((p) => p.id === appearance.featuredProductId) ||
+      products.find((p) => p.id === 'iphone-13-pro-campaign') ||
+      products.find((p) => p.hotMonth) ||
+      products[0] ||
+      null
+    )
+  }, [products, appearance.featuredProductId])
+
+  const hot = useMemo(() => products.filter((p) => p.hotMonth), [products])
+  const phones = useMemo(
+    () => products.filter((p) => p.category !== 'phu-kien').slice(0, 8),
+    [products],
+  )
+  const accessories = useMemo(
+    () => products.filter((p) => p.category === 'phu-kien').slice(0, 4),
+    [products],
+  )
+  const latestNews = articles.slice(0, 3)
 
   const dragGallery = (dir: number) => {
-    galleryRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' })
+    galleryRef.current?.scrollBy({ left: dir * 300, behavior: 'smooth' })
+  }
+
+  const onNewsletter = (e: FormEvent) => {
+    e.preventDefault()
+    if (!newsEmail.trim()) return
+    setNewsDone(true)
   }
 
   return (
-    <div className="campaign">
-      <section className="camp-hero" aria-label="ATM66 chiến dịch máy cũ">
-        <div className="camp-hero__media" aria-hidden="true">
-          <img
-            className="camp-hero__photo"
-            src={
-              featured?.image ||
-              'https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=1800&q=85'
-            }
-            alt=""
-          />
-          <div className="camp-hero__veil" />
-        </div>
-        <div className="camp-hero__content">
-          <p className="camp-hero__brand fade-up">{appearance.shopName}</p>
-          <h1 className="fade-up fade-up-delay-1">
-            {appearance.heroHeadline.split('\n').map((line, i, arr) => (
-              <span key={i}>
-                {i === arr.length - 1 ? <em>{line}</em> : line}
-                {i < arr.length - 1 && <br />}
-              </span>
-            ))}
-          </h1>
-          <p className="camp-hero__support fade-up fade-up-delay-2">
-            {appearance.heroSupport ||
-              (featured
-                ? isContactPrice(featured)
-                  ? `${featured.name} — Liên hệ Zalo`
-                  : `${featured.name} — ${formatVnd(featured.price)}`
-                : appearance.slogan)}
-          </p>
-          <div className="camp-hero__cta fade-up fade-up-delay-3">
-            <Link to="/san-pham?hot=1" className="btn btn-accent">
-              Xem máy hot
-            </Link>
-            <Link to="/sua-may" className="btn btn-ghost camp-hero__ghost">
-              Sửa máy / Zalo
-            </Link>
+    <div className="store">
+      <section className="store-hero" aria-label="Cửa hàng điện thoại ATM66">
+        <div className="store-hero__glow" aria-hidden="true" />
+        <div className="container store-hero__grid">
+          <div className="store-hero__copy">
+            <p className="store-kicker fade-up">{appearance.shopName}</p>
+            <h1 className="fade-up fade-up-delay-1">
+              {appearance.heroHeadline.split('\n').map((line, i, arr) => (
+                <span key={i}>
+                  {i === arr.length - 1 ? <em>{line}</em> : line}
+                  {i < arr.length - 1 && <br />}
+                </span>
+              ))}
+            </h1>
+            <p className="store-hero__support fade-up fade-up-delay-2">
+              {appearance.heroSupport ||
+                (featured
+                  ? isContactPrice(featured)
+                    ? `${featured.name} — flagship đang mở bán, liên hệ Zalo.`
+                    : `${featured.name} — ${formatVnd(featured.price)}`
+                  : appearance.slogan)}
+            </p>
+            <div className="store-hero__cta fade-up fade-up-delay-3">
+              <Link to="/san-pham?hot=1" className="btn btn-accent">
+                Xem máy hot
+              </Link>
+              <Link to="/sua-may" className="btn btn-ghost store-btn-ghost">
+                Sửa máy / Zalo
+              </Link>
+            </div>
+            <ul className="store-hero__stats fade-up fade-up-delay-3">
+              <li>
+                <strong>Zin</strong>
+                <span>Máy chọn kỹ</span>
+              </li>
+              <li>
+                <strong>7 ngày</strong>
+                <span>Bảo hành</span>
+              </li>
+              <li>
+                <strong>Zalo</strong>
+                <span>{appearance.contactName || 'Cô Long'}</span>
+              </li>
+            </ul>
           </div>
-          <a href="#gallery" className="camp-hero__scroll fade-up fade-up-delay-3">
-            Kéo xuống
-          </a>
+          <div className="store-hero__stage fade-up fade-up-delay-2">
+            <Phone3D image={featured?.image} name={featured?.name} />
+            {featured && (
+              <div className="store-hero__chip">
+                <span>Flagship</span>
+                <strong>{featured.name}</strong>
+                <em>{isContactPrice(featured) ? 'Liên hệ Zalo' : formatVnd(featured.price)}</em>
+                <Link to={`/san-pham/${featured.id}`}>Xem máy →</Link>
+              </div>
+            )}
+          </div>
         </div>
+        <a href="#brands" className="store-hero__scroll">
+          Kéo xuống
+        </a>
       </section>
 
-      <div className="camp-ticker" aria-hidden="true">
-        <div className="camp-ticker__track">
+      <div className="store-ticker" aria-hidden="true">
+        <div className="store-ticker__track">
           {[...TICKER, ...TICKER].map((t, i) => (
             <span key={`${t}-${i}`}>
               {t}
@@ -101,11 +244,74 @@ export function Home() {
         </div>
       </div>
 
-      <section id="gallery" className="camp-section camp-gallery">
-        <div className="container camp-section__head">
-          <h2>Máy hot tháng</h2>
-          <p>Máy đang nổi bật tại shop — kéo ngang để xem.</p>
-          <div className="camp-gallery__controls">
+      <section id="brands" className="store-brands">
+        <div className="container">
+          <p className="store-brands__label">Thương hiệu tại quầy</p>
+          <div className="store-brands__row">
+            {BRANDS.map((b) => (
+              <Link key={b.name} to="/san-pham" className="store-brand" title={`Xem máy ${b.name}`}>
+                {b.name === 'Apple' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M16.2 7.4c-.9.1-2-.5-2.6-1.2-.6-.7-1.1-1.9-.9-3 1 .1 2.1.6 2.7 1.3.7.8 1.1 1.9.8 2.9zM18.7 12.6c-.1-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.6.8-3.3.8s-1.7-.8-2.9-.7c-1.5.1-2.8.9-3.6 2.2-1.5 2.7-.4 6.6 1.1 8.8.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7s1.6.7 2.8.7 1.9-1.1 2.6-2.2c.8-1.2 1.2-2.3 1.2-2.4-.1 0-2.3-.9-2.1-3.6z"
+                    />
+                  </svg>
+                ) : (
+                  <span>{b.mark}</span>
+                )}
+                <small>{b.name}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="store-section" id="danh-muc">
+        <div className="container">
+          <div className="store-head">
+            <h2>Chọn theo nhu cầu</h2>
+            <p>Máy mới, máy Zin đã kiểm, phụ kiện — cùng một quầy, cùng cô Long.</p>
+          </div>
+          <div className="store-cats">
+            {(categories.length
+              ? categories
+              : [
+                  { id: 'moi', name: 'Điện thoại mới', description: '' },
+                  { id: 'cu', name: 'Điện thoại cũ', description: '' },
+                  { id: 'phu-kien', name: 'Phụ kiện', description: '' },
+                ]
+            ).map((c) => {
+              const vis = CATEGORY_VISUAL[c.id] || { kicker: 'Shop', tone: 'lime' }
+              return (
+                <Link
+                  key={c.id}
+                  to={`/san-pham?category=${encodeURIComponent(c.id)}`}
+                  className={`store-cat store-cat--${vis.tone}`}
+                >
+                  <span>{vis.kicker}</span>
+                  <h3>{c.name}</h3>
+                  <p>{c.description || 'Xem máy đang có tại ATM66.'}</p>
+                </Link>
+              )
+            })}
+            <Link to="/sua-may" className="store-cat store-cat--gold">
+              <span>Service</span>
+              <h3>Sửa máy</h3>
+              <p>Điện thoại, iPad, laptop — nhận tại shop, chat Zalo.</p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="gallery" className="store-section store-deals">
+        <div className="container store-head store-head--row">
+          <div>
+            <p className="store-kicker">Deals</p>
+            <h2>Máy hot tháng</h2>
+            <p>Flagship và máy đang chạy — kéo ngang để xem.</p>
+          </div>
+          <div className="store-deals__controls">
             <button type="button" onClick={() => dragGallery(-1)} aria-label="Trước">
               ←
             </button>
@@ -114,95 +320,252 @@ export function Home() {
             </button>
           </div>
         </div>
-        <div className="camp-gallery__rail" ref={galleryRef}>
+        <div className="store-rail" ref={galleryRef}>
           {hot.map((p) => (
-            <article key={p.id} className="camp-gallery__item">
-              <Link to={`/san-pham/${p.id}`} className="camp-gallery__media">
+            <article key={p.id} className="store-tile">
+              <Link to={`/san-pham/${p.id}`} className="store-tile__media">
                 <img src={p.image} alt={p.name} loading="lazy" />
+                <span>Hot</span>
               </Link>
               <h3>{p.name}</h3>
               <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
-              <ZaloContactButton productName={p.name} className="btn btn-ghost">
+              <ZaloContactButton productName={p.name} className="btn btn-ghost store-btn-ghost">
                 Liên hệ Zalo
               </ZaloContactButton>
             </article>
           ))}
           {hot.length === 0 && (
-            <p className="camp-empty">Chưa có máy hot tháng này — liên hệ Zalo để hỏi máy mới về.</p>
+            <p className="store-empty">
+              {loadError || 'Chưa có máy hot tháng này — liên hệ Zalo để hỏi máy mới về.'}
+            </p>
           )}
         </div>
       </section>
 
-      <section id="kiem-tra" className="camp-section camp-process">
-        <div className="container camp-process__panel">
-          <div>
-            <h2>Quy trình thu mua &amp; kiểm định</h2>
-            <p>
-              Không “máy đẹp trên ảnh” — ATM66 Mobile kiểm tra rồi mới lên kệ. Muốn bán máy
-              hoặc xem máy đang bán, nhắn cô Long qua Zalo.
-            </p>
-          </div>
-          <div className="camp-process__actions">
-            <Link to="/quy-trinh-thu-mua" className="btn btn-primary">
-              Xem quy trình thu mua
+      {featured && (
+        <section className="store-flagship" aria-label="Máy nổi bật">
+          <div className="container store-flagship__panel">
+            <div className="store-flagship__copy">
+              <p className="store-kicker">Flagship</p>
+              <h2>{featured.name}</h2>
+              <p>
+                {featured.description ||
+                  'Máy trưng bày kiểu cửa hàng cao cấp — hỏi Zalo để giữ máy, xem máy thật tại 180 Bùi Đình Tuý.'}
+              </p>
+              <dl>
+                {featured.storage && (
+                  <>
+                    <dt>Bộ nhớ</dt>
+                    <dd>{featured.storage}</dd>
+                  </>
+                )}
+                {featured.color && (
+                  <>
+                    <dt>Màu</dt>
+                    <dd>{featured.color}</dd>
+                  </>
+                )}
+                {featured.condition && (
+                  <>
+                    <dt>Tình trạng</dt>
+                    <dd>{featured.condition}</dd>
+                  </>
+                )}
+                <dt>Giá</dt>
+                <dd>{isContactPrice(featured) ? 'Liên hệ Zalo' : formatVnd(featured.price)}</dd>
+              </dl>
+              <div className="store-flagship__cta">
+                <Link to={`/san-pham/${featured.id}`} className="btn btn-accent">
+                  Xem chi tiết
+                </Link>
+                <ZaloContactButton productName={featured.name}>Liên hệ máy này</ZaloContactButton>
+              </div>
+            </div>
+            <Link to={`/san-pham/${featured.id}`} className="store-flagship__shot">
+              <img src={featured.image} alt={featured.name} />
             </Link>
-            <Link to="/san-pham" className="btn btn-ghost">
-              Catalogue
+          </div>
+        </section>
+      )}
+
+      <section className="store-section" id="dien-thoai">
+        <div className="container">
+          <div className="store-head store-head--row">
+            <div>
+              <p className="store-kicker">Merchandising</p>
+              <h2>Điện thoại nổi bật</h2>
+              <p>Lướt như gian hàng Apple Store — chạm vào máy để xem chi tiết.</p>
+            </div>
+            <Link to="/san-pham" className="store-more">
+              Catalogue →
+            </Link>
+          </div>
+          <div className="store-grid">
+            {phones.map((p) => (
+              <article key={p.id} className="store-card">
+                <Link to={`/san-pham/${p.id}`} className="store-card__media">
+                  <img src={p.image} alt={p.name} loading="lazy" />
+                </Link>
+                <p className="store-card__brand">{p.brand}</p>
+                <Link to={`/san-pham/${p.id}`}>
+                  <h3>{p.name}</h3>
+                </Link>
+                <div className="store-card__price">
+                  {isContactPrice(p) ? <strong>Liên hệ</strong> : <strong>{formatVnd(p.price)}</strong>}
+                  {p.originalPrice && !isContactPrice(p) && <s>{formatVnd(p.originalPrice)}</s>}
+                </div>
+                <div className="store-card__actions">
+                  <Link to={`/san-pham/${p.id}`} className="btn btn-ghost store-btn-ghost">
+                    Chi tiết
+                  </Link>
+                  <ZaloContactButton productName={p.name}>Zalo</ZaloContactButton>
+                </div>
+              </article>
+            ))}
+          </div>
+          {phones.length === 0 && (
+            <p className="store-empty">{loadError || 'Chưa có điện thoại trên kệ.'}</p>
+          )}
+        </div>
+      </section>
+
+      {accessories.length > 0 && (
+        <section className="store-section store-acc" id="phu-kien">
+          <div className="container">
+            <div className="store-head store-head--row">
+              <div>
+                <p className="store-kicker">Accessories</p>
+                <h2>Phụ kiện đi kèm</h2>
+                <p>Ốp, sạc, tai nghe — lấy cùng lúc với máy.</p>
+              </div>
+              <Link to="/san-pham?category=phu-kien" className="store-more">
+                Tất cả phụ kiện →
+              </Link>
+            </div>
+            <div className="store-grid store-grid--4">
+              {accessories.map((p) => (
+                <article key={p.id} className="store-card store-card--compact">
+                  <Link to={`/san-pham/${p.id}`} className="store-card__media">
+                    <img src={p.image} alt={p.name} loading="lazy" />
+                  </Link>
+                  <h3>{p.name}</h3>
+                  <p>{isContactPrice(p) ? 'Liên hệ' : formatVnd(p.price)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="store-section" id="bao-tin">
+        <div className="container">
+          <div className="store-head">
+            <p className="store-kicker">Trust</p>
+            <h2>Mua máy cũ cũng phải thấy yên</h2>
+          </div>
+          <div className="store-trust">
+            {TRUST.map((item) => (
+              <article key={item.title} className="store-trust__card">
+                <span className="store-trust__icon">
+                  <TrustIcon name={item.icon} />
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+          <div className="store-trust__links">
+            <Link to="/bao-hanh" className="btn btn-ghost store-btn-ghost">
+              Chính sách bảo hành
+            </Link>
+            <Link to="/quy-trinh-thu-mua" className="btn btn-primary">
+              Quy trình thu mua
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="camp-life">
-        <div className="camp-life__media" aria-hidden="true">
+      {latestNews.length > 0 && (
+        <section className="store-section store-news">
+          <div className="container">
+            <div className="store-head store-head--row">
+              <div>
+                <p className="store-kicker">Arrivals</p>
+                <h2>Máy mới về</h2>
+              </div>
+              <Link to="/may-moi" className="store-more">
+                Tất cả bài →
+              </Link>
+            </div>
+            <div className="store-news__grid">
+              {latestNews.map((a) => (
+                <Link key={a.id} to={`/may-moi/${a.slug}`} className="store-news__card">
+                  {a.cover && <img src={a.cover} alt="" loading="lazy" />}
+                  <div>
+                    <h3>{a.title}</h3>
+                    <p>{a.excerpt}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="store-life">
+        <div className="store-life__media" aria-hidden="true">
           <img
             src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1600&q=80"
             alt=""
           />
         </div>
-        <div className="camp-life__copy">
-          <p className="camp-life__eyebrow">ATM66</p>
-          <h2>Mua máy cũ cũng phải thấy yên.</h2>
+        <div className="store-life__copy">
+          <p className="store-kicker">ATM66</p>
+          <h2>Ghé 180 Bùi Đình Tuý — xem máy thật, hỏi giá thật.</h2>
           <p>
             Thu mua máy cũ giá cao · bán máy zin · sửa chữa uy tín (điện thoại, iPad, laptop).
-            Nhắn Zalo cô Long hoặc ghé 180 Bùi Đình Tuý.
+            Nhắn Zalo {appearance.contactName || 'cô Long'} hoặc ghé shop.
           </p>
-          <div className="camp-life__actions">
+          <div className="store-life__actions">
             <Link to="/gioi-thieu" className="btn btn-accent">
               Giới thiệu
             </Link>
-            <Link to="/sua-may" className="btn btn-ghost">
+            <Link to="/sua-may" className="btn btn-ghost store-btn-ghost">
               Chat Zalo
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="camp-section camp-buy">
-        <div className="container camp-buy__panel">
+      <section className="store-newslet" id="newsletter">
+        <div className="container store-newslet__panel">
           <div>
-            <h2>Sẵn sàng chọn máy?</h2>
-            <p>
-              {featured
-                ? isContactPrice(featured)
-                  ? `Nổi bật: ${featured.name} — Liên hệ Zalo`
-                  : `Nổi bật: ${featured.name} — ${formatVnd(featured.price)}`
-                : 'Duyệt máy hot tháng hoặc toàn bộ catalogue.'}
+            <p className="store-kicker">Newsletter</p>
+            <h2>Máy hot về là báo ngay</h2>
+            <p>Để lại email — shop nhắc deal và máy mới về. Hoặc nhắn thẳng Zalo cho nhanh.</p>
+          </div>
+          {newsDone ? (
+            <p className="store-newslet__ok" role="status">
+              Cảm ơn. Nhắn Zalo {appearance.contactName || 'cô Long'} để nhận deal sớm hơn inbox.
             </p>
-          </div>
-          <div className="camp-buy__actions">
-            {featured && (
-              <ZaloContactButton productName={featured.name}>
-                Liên hệ máy nổi bật
-              </ZaloContactButton>
-            )}
-            <Link to="/san-pham" className="btn btn-primary">
-              Catalogue
-            </Link>
-            <Link to="/sua-may" className="btn btn-ghost">
-              Chat Zalo
-            </Link>
-          </div>
+          ) : (
+            <form className="store-newslet__form" onSubmit={onNewsletter}>
+              <label className="sr-only" htmlFor="store-email">
+                Email
+              </label>
+              <input
+                id="store-email"
+                type="email"
+                required
+                placeholder="email@ví dụ.com"
+                value={newsEmail}
+                onChange={(e) => setNewsEmail(e.target.value)}
+              />
+              <button type="submit" className="btn btn-accent">
+                Nhận tin
+              </button>
+            </form>
+          )}
         </div>
       </section>
     </div>

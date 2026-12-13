@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useAppearance } from '../context/AppearanceContext'
 import { api } from '../lib/api'
 import './Navbar.css'
@@ -20,7 +20,9 @@ const fallbackLinks = [
 
 export function Navbar() {
   const { appearance } = useAppearance()
+  const location = useLocation()
   const [links, setLinks] = useState(fallbackLinks)
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     api<{ pages: NavPage[] }>('/api/pages')
@@ -47,6 +49,10 @@ export function Navbar() {
       .catch(() => setLinks(fallbackLinks))
   }, [])
 
+  useEffect(() => {
+    setOpen(false)
+  }, [location.pathname])
+
   return (
     <header className="nav">
       <div className="nav__inner container">
@@ -61,7 +67,11 @@ export function Navbar() {
           )}
         </Link>
 
-        <nav className="nav__links" aria-label="Điều hướng chính">
+        <nav
+          id="site-nav"
+          className={`nav__links${open ? ' is-open' : ''}`}
+          aria-label="Điều hướng chính"
+        >
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -72,12 +82,26 @@ export function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          <Link to="/sua-may" className="nav__link nav__link--zalo-mobile">
+            Chat Zalo
+          </Link>
         </nav>
 
         <div className="nav__actions">
           <Link to="/sua-may" className="nav__cta nav__cta--zalo">
             Zalo
           </Link>
+          <button
+            type="button"
+            className={`nav__burger${open ? ' is-open' : ''}`}
+            aria-expanded={open}
+            aria-controls="site-nav"
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span />
+            <span />
+          </button>
         </div>
       </div>
     </header>
